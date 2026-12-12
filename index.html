@@ -30,7 +30,7 @@ function celebrate(day){const box=document.createElement('div');box.setAttribute
 function finishWithCelebration(day){state.done=[...new Set([...(state.done||[]),day])];save();calendar();celebrate(day)}
 complete=function(){finishWithCelebration(1)};completeExtra=function(){finishWithCelebration(current)};
 </script><script>
-function resetDay(){const n=current;if(!confirm('Day '+n+'의 답안, 오답 기록, 영작 및 완료 표시를 모두 초기화할까요? 다른 날짜의 기록은 유지됩니다.'))return;for(const k of Object.keys(state)){if(n===1?/^(?:v\d+|g\d+|gwrite\d+|w\d+)$/.test(k):new RegExp('^d'+n+'(?:v|g|gw|w)\\d+</html>).test(k))delete state[k]}state.done=(state.done||[]).filter(x=>x!==n);save();show(n)}
+function resetDay(){const n=current;if(!confirm('Day '+n+'의 답안, 오답 기록, 영작 및 완료 표시를 모두 초기화할까요? 다른 날짜의 기록은 유지됩니다.'))return;for(const k of Object.keys(state)){if(n===1?/^(?:v\d+|g\d+|gwrite\d+|w\d+)$/.test(k):new RegExp('^d'+n+'(?:v|g|gw|w)\\d+$').test(k))delete state[k]}state.done=(state.done||[]).filter(x=>x!==n);save();show(n)}
 function addResetButton(){const b=document.querySelector('#lesson button.primary');if(!b)return;const reset=document.createElement('button');reset.type='button';reset.textContent='↻ 다시 풀기 (Reset)';reset.style.cssText='background:#fff0e8;color:#9b4025;border:1px solid #dba58d;margin:8px 0 8px 10px;padding:10px 16px;border-radius:9px;cursor:pointer';reset.onclick=resetDay;b.after(reset)}
 const showBeforeReset=show;show=function(n){showBeforeReset(n);addResetButton()};addResetButton();
 </script></body></html>
