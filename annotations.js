@@ -101,7 +101,7 @@
       }
       for(const n of list){
         const marks=[...s.querySelectorAll('mark[data-ann-id]')].filter(m=>m.dataset.annId===n.id);
-        if(!n.text&&marks.length)continue;
+        if(!String(n.text||'').trim())continue;
         if(!n.quote||!marks.length){fallback.append(cardFor(n,!!n.quote));continue}
         const marker=marks[marks.length-1], card=cardFor(n);
         // Keep a note inside a table cell, and outside interactive labels or
