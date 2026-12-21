@@ -73,7 +73,7 @@
   function paint(s,n,start){
     if(n.color==='none'&&!n.text)return;
     let pos=0,end=start+n.quote.length;
-    for(const node of nodes(s)){const stop=pos+node.data.length,a=Math.max(0,start-pos),b=Math.min(node.data.length,end-pos);if(a<b){let target=node;if(a)target=node.splitText(a);if(b-a<target.length)target.splitText(b-a);const m=el('mark','ae-ann-mark');m.dataset.annId=n.id;m.style.background=colors[n.color]||'transparent';if(n.text)m.classList.add('ae-ann-mark-note');m.title=n.text?'주석 열기':'형광펜 편집';target.replaceWith(m);m.append(target)}pos=stop}
+    for(const node of nodes(s)){const stop=pos+node.data.length,a=Math.max(0,start-pos),b=Math.min(node.data.length,end-pos);if(a<b){let target=node;if(a)target=node.splitText(a);if(b-a<target.length)target.splitText(b-a);const m=el('mark','ae-ann-mark');m.dataset.annId=n.id;m.style.background=colors[n.color]||'transparent';if(n.text)m.classList.add('ae-ann-mark-note');m.title=n.text?'주석 편집':'형광펜 편집';target.replaceWith(m);m.append(target)}pos=stop}
   }
   function render(){
     for(const m of root.querySelectorAll('mark[data-ann-id]'))m.replaceWith(...m.childNodes);
@@ -85,13 +85,44 @@
       const tools=el('div','ae-ann-tools');tools.dataset.annUi='1';
       tools.append(btn('+ 메모 추가',()=>openEditor({day:current,section:key,text:'',color:'none'})),el('small','','본문을 선택하면 형광펜·주석을 추가할 수 있습니다.'));
       s.querySelector('h2')?.after(tools);
-      if(list.length){
-        const wrap=el('div','ae-ann-notes');wrap.dataset.annUi='1';wrap.append(el('h3','','나의 메모 · '+list.length));
-        for(const n of list){const card=el('article','ae-ann-card');
-          if(n.quote){const q=el('div','ae-ann-ref',n.quote);q.style.borderLeftColor=colors[n.color]||'#b1b3ad';card.append(q);if(locate(s,n)===null)card.append(el('small','','본문이 수정되어 표시 위치를 찾지 못했습니다.'))}
-          if(n.text)card.append(el('div','ae-ann-text',n.text));
-          card.append(btn('편집 · 삭제',()=>openEditor(n)));wrap.append(card)}
-        s.append(wrap);
+      const fallback=el('div','ae-ann-notes');fallback.dataset.annUi='1';
+      function cardFor(n,unplaced=false){
+        const card=el('div','ae-ann-inline');card.dataset.annUi='1';
+        card.style.setProperty('--ann-color',colors[n.color]||'#d8c99d');
+        const top=el('div','ae-ann-inline-top');
+        top.append(el('small','','나의 메모'),btn('편집',()=>openEditor(n)));
+        card.append(top);
+        if(unplaced&&n.quote){
+          card.append(el('div','ae-ann-ref',n.quote));
+          card.append(el('small','','본문에서 표시 위치를 찾지 못했습니다.'));
+        }
+        if(n.text)card.append(el('div','ae-ann-text',n.text));
+        return card;
+      }
+      for(const n of list){
+        const marks=[...s.querySelectorAll('mark[data-ann-id]')].filter(m=>m.dataset.annId===n.id);
+        if(!n.text&&marks.length)continue;
+        if(!n.quote||!marks.length){fallback.append(cardFor(n,!!n.quote));continue}
+        const marker=marks[marks.length-1], card=cardFor(n);
+        // Keep a note inside a table cell, and outside interactive labels or
+        // collapsible answers. Divs also keep the note within nuance cards.
+        const details=marker.closest('details'), option=marker.closest('label'),
+          cell=marker.closest('td,th'), block=marker.closest('p,h2,h3,h4,li,blockquote,div');
+        if(details||option){
+          let anchor=details||option;
+          while(anchor.nextElementSibling?.classList.contains('ae-ann-inline'))anchor=anchor.nextElementSibling;
+          anchor.after(card);
+        }else if(cell){cell.append(card)}
+        else if(block&&block!==s&&s.contains(block)){
+          if(block.tagName==='DIV'){block.append(card)}
+          else{let anchor=block;
+            while(anchor.nextElementSibling?.classList.contains('ae-ann-inline'))anchor=anchor.nextElementSibling;
+            anchor.after(card)}
+        }else{fallback.append(card)}
+      }
+      if(fallback.childElementCount){
+        fallback.prepend(el('h3','','나의 메모'));
+        tools.after(fallback);
       }
     }
   }
