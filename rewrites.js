@@ -1177,8 +1177,12 @@ const PATTERN_REWRITES={
 };
 function rewritePractice(n){
   const rows=REWRITE_ROWS[n]||[],prefix=n===1?'rw':'d'+n+'rw',legacy=n===1?'w':'d'+n+'w';
-  let html='<p class="muted">쉬운 영어 문장의 의미를 유지하면서 괄호 속 오늘의 표현으로 바꾸세요. 필요한 경우 어형이나 문장 구조도 조정하세요.</p>';
-  html+=rows.map((r,i)=>writing(prefix+(i+1),(i+1)+'. ('+r[0]+') '+r[1],r[2])).join('');
+  let html='<p class="muted">쉬운 영어 문장의 의미를 유지하면서 오늘 배운 표현 중 알맞은 것을 골라 바꾸세요. 필요한 경우 어형이나 문장 구조도 조정하세요.</p>';
+  const order=rows.map((_,i)=>i);
+  let seed=(Math.imul(n,2654435761)^0x53ae7231)>>>0;
+  for(let i=order.length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);[order[i],order[j]]=[order[j],order[i]]}
+  if(order.length>1&&order.every((v,i)=>v===i))order.push(order.shift());
+  html+=order.map((i,displayIndex)=>writing(prefix+(i+1),(displayIndex+1)+'. '+rows[i][1],rows[i][2])).join('');
   if(n===2)html+='<details><summary>복합 문장 참고 예문 (Day 2)</summary><p>소셜 미디어의 등장과 더불어, 이용자들이 자신의 온라인 정체성을 표상하는 새로운 표현 방식들이 등장하기 시작했다. 동시에, 이러한 표현 방식과 관련된 윤리적 딜레마를 둘러싸고 논쟁이 일어났으며, 점차 심화되었다.</p><p>With the advent of social media, new forms of expression through which users could represent their online identities began to emerge. At the same time, debates arose over the ethical dilemmas associated with these new forms of expression and gradually intensified.</p></details>';
   const old=[1,2,3].filter(i=>typeof state[legacy+i]==='string'&&state[legacy+i].trim());
   if(old.length)html+='<details><summary>이전에 작성한 영작 답안 (보관)</summary>'+old.map(i=>'<p>기존 '+i+'번: '+esc(state[legacy+i])+'</p>').join('')+'</details>';
